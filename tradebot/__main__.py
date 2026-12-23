@@ -113,10 +113,14 @@ def _daily_candles(cfg: Config):
 
 
 def cmd_research(args, cfg: Config) -> int:
-    from .report import research_text
+    from .report import research_text, steady_text
+    from .research import OLDER
 
-    _, _, candles = _daily_candles(cfg)
-    print(research_text(candles))
+    market, now, candles = _daily_candles(cfg)
+    start = datetime(2017, 8, 1, tzinfo=timezone.utc)
+    coins = {c: market.fetch_history(f"{c}/USDT", "1d", start, now) for c in OLDER}
+    print("## Current system\n\n" + steady_text(candles, coins))
+    print("\n## First system (before tax)\n\n" + research_text(candles))
     return 0
 
 

@@ -18,13 +18,81 @@ from .signals import Candles
 BAND = 0.05  # ignore weight drift smaller than this; stops tiny, costly trades
 
 
+TDS_RATE = 0.01  # withheld from every sale, credited against the year's tax
+TAX_RATE = 0.312  # 30% plus 4% cess on each profitable sale; losses give no relief
+
+
+def tax_year(day) -> int:
+    """Indian tax years start on 1 April; the year they start in names them."""
+    return day.year if day.month >= 4 else day.year - 1
+
+
 @dataclass
 class Account:
+    """Cash and holdings. A ``taxed`` account also follows the Indian rules for
+    crypto (Sections 115BBH and 194S), using average cost."""
+
     cash: float
     qty: dict[str, float] = field(default_factory=dict)
+    taxed: bool = False
+    basis: dict[str, float] = field(default_factory=dict)  # what the holdings cost, before fees
+    gains: float = 0.0  # this tax year's profitable sales; losing sales are ignored
+    tds: float = 0.0  # withheld this tax year
+    year: int | None = None
 
     def equity(self, prices: Mapping[str, float]) -> float:
+        """What can be traded today: withheld TDS is not included."""
         return self.cash + sum(q * prices[s] for s, q in self.qty.items())
+
+    def value(self, prices: Mapping[str, float]) -> float:
+        """Equity plus TDS credit, minus tax owed if everything were sold now."""
+        if not self.taxed:
+            return self.equity(prices)
+        unsold = sum(max(0.0, q * prices[s] - self.basis[s]) for s, q in self.qty.items())
+        return self.equity(prices) + self.tds - TAX_RATE * (self.gains + unsold)
+
+    def buy(self, symbol: str, qty: float, price: float, fee_rate: float) -> float:
+        fee = qty * price * fee_rate
+        self.cash = max(0.0, self.cash - qty * price - fee)
+        self.qty[symbol] = self.qty.get(symbol, 0.0) + qty
+        self.basis[symbol] = self.basis.get(symbol, 0.0) + qty * price
+        return fee
+
+    def sell(self, symbol: str, qty: float, price: float, fee_rate: float) -> float:
+        proceeds, fee, held = qty * price, qty * price * fee_rate, self.qty[symbol]
+        cost = self.basis[symbol] * qty / held
+        self.cash += proceeds - fee
+        self.qty[symbol] = held - qty
+        self.basis[symbol] -= cost
+        if self.taxed:
+            self.cash -= proceeds * TDS_RATE
+            self.tds += proceeds * TDS_RATE
+            self.gains += max(0.0, proceeds - cost)
+        if self.qty[symbol] <= 1e-12:
+            del self.qty[symbol], self.basis[symbol]
+        return fee
+
+
+def settle_tax(account: Account, day, prices: Mapping[str, float], fee_rate: float, slippage_pct: float) -> list[dict]:
+    """On the first run of a new tax year, pay last year's tax or get the spare
+    TDS back. Sells an equal share of every holding if cash is short."""
+    if not account.taxed or account.year == tax_year(day):
+        return []
+    first, account.year = account.year is None, tax_year(day)
+    if first:
+        return []
+    due = TAX_RATE * account.gains - account.tds
+    account.gains = account.tds = 0.0
+    fills = []
+    if due > account.cash and account.qty:
+        kept = (1 - slippage_pct) * (1 - fee_rate - TDS_RATE)
+        share = min(1.0, (due - account.cash) / (kept * (account.equity(prices) - account.cash)))
+        for symbol in list(account.qty):
+            qty, price = account.qty[symbol] * share, prices[symbol] * (1 - slippage_pct)
+            fee = account.sell(symbol, qty, price, fee_rate)
+            fills.append({"symbol": symbol, "side": "sell", "qty": qty, "price": price, "fee": fee})
+    account.cash = max(0.0, account.cash - due)
+    return fills
 
 
 def rebalance(
@@ -48,21 +116,17 @@ def rebalance(
 
     fills = []
     for change, symbol, closing in sorted(changes):
-        held = account.qty.get(symbol, 0.0)
         if change < 0:
+            held = account.qty[symbol]
             price = prices[symbol] * (1 - slippage_pct)
             qty = held if closing else min(held, -change / prices[symbol])
-            fee = qty * price * fee_rate
-            account.cash += qty * price - fee
-            account.qty[symbol] = held - qty
+            fee = account.sell(symbol, qty, price, fee_rate)
         else:
             price = prices[symbol] * (1 + slippage_pct)
             qty = min(change / prices[symbol], account.cash / (price * (1 + fee_rate)))
-            fee = qty * price * fee_rate
-            account.cash = max(0.0, account.cash - qty * price - fee)
-            account.qty[symbol] = held + qty
-        if account.qty[symbol] <= 0:
-            del account.qty[symbol]
+            if qty * price < min_order_value:
+                continue
+            fee = account.buy(symbol, qty, price, fee_rate)
         fills.append({"symbol": symbol, "side": "sell" if change < 0 else "buy", "qty": qty, "price": price, "fee": fee})
     return fills
 
@@ -82,8 +146,10 @@ def run_portfolio(
     cash: float = 10_000.0,
     fee_rate: float = 0.001,
     slippage_pct: float = 0.0005,
+    taxed: bool = False,
 ) -> Result:
-    """Trade each day's weights at the next day's open, from ``start`` to ``end``."""
+    """Trade each day's weights at the next day's open, from ``start`` to ``end``.
+    With ``taxed``, equity is what would be left after Indian tax."""
     index = weights.index
     days = np.flatnonzero((index >= pd.Timestamp(start, tz="UTC")) & (index <= pd.Timestamp(end or index[-1].date(), tz="UTC")))
     if not len(days) or days[0] == 0:
@@ -93,12 +159,14 @@ def run_portfolio(
     closes = np.column_stack([candles[s]["close"] for s in symbols])
     wanted = weights.to_numpy()
 
-    account, fills, equity = Account(cash), [], []
+    account, fills, equity = Account(cash, taxed=taxed), [], []
     for i in days:
         at_open = dict(zip(symbols, opens[i]))
-        for fill in rebalance(account, at_open, dict(zip(symbols, wanted[i - 1])), fee_rate, slippage_pct):
+        orders = settle_tax(account, index[i], at_open, fee_rate, slippage_pct)
+        orders += rebalance(account, at_open, dict(zip(symbols, wanted[i - 1])), fee_rate, slippage_pct)
+        for fill in orders:
             fills.append({"time": index[i], **fill})
-        equity.append(account.equity(dict(zip(symbols, closes[i]))))
+        equity.append(account.value(dict(zip(symbols, closes[i]))))
     series = pd.Series(equity, index=index[days], name="equity")
     return Result(series, fills, summary(series, cash, fills))
 

@@ -6,7 +6,8 @@ import pytest
 
 from tests.test_portfolio import walk
 from tradebot.league import BENCHMARKS, STRATEGIES, equity_table, run_day
-from tradebot.report import research_text, write_report
+from tradebot.report import research_text, steady_text, write_report
+from tradebot.research import OLDER
 from tradebot.signals import BTC, GOLD
 
 
@@ -59,3 +60,21 @@ def test_research_report_runs(candles):
     shifted = {s: f.set_axis(f.index + timedelta(days=700)) for s, f in
                {BTC: walk(1900, 3), GOLD: walk(1900, 4, vol=0.01)}.items()}
     assert "Gates (2022-2024 only)" in research_text(shifted)
+
+
+def test_accounts_survive_saving_across_a_tax_year(candles, tmp_path):
+    start = next(i for i, d in enumerate(candles[BTC].index) if (d.month, d.day) == (3, 30) and i > 700)
+    run(cut(candles, start), tmp_path)
+    for days in (start + 1, start + 2, start + 3):
+        state = run(cut(candles, days), tmp_path)
+    for account in state["accounts"].values():
+        assert account["taxed"] and account["year"] == candles[BTC].index[start + 2].year
+        assert account["cash"] >= 0 and set(account["basis"]) == set(account["qty"])
+
+
+def test_steady_report_runs():
+    data = {s: f.set_axis(f.index + timedelta(days=700)) for s, f in
+            {BTC: walk(1900, 3), GOLD: walk(1900, 4, vol=0.01)}.items()}
+    old = walk(1600, 6)
+    old = old.set_axis(old.index - timedelta(days=850))
+    assert "2022-2024" in steady_text(data, dict.fromkeys(OLDER, old))

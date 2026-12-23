@@ -1,5 +1,6 @@
 """The daily paper-trading league: every strategy trades its own simulated
-$10,000 on live prices, next to accounts that just hold BTC or gold.
+$10,000 on live prices, next to accounts that just hold BTC or gold. Every
+account pays Indian crypto tax, and "equity" means what is left after it.
 
 One run handles one closed UTC day. Running it again the same day changes
 nothing, and a missed day is caught up by the next run.
@@ -10,22 +11,25 @@ from __future__ import annotations
 import csv
 import json
 import os
+from dataclasses import asdict
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Mapping
 
 import pandas as pd
 
-from .portfolio import Account, rebalance
+from .portfolio import Account, rebalance, settle_tax
 from .research import COSTS, SLEEVE_SIZE, hold
-from .signals import CORES, Candles, account_weights
+from .signals import CORES, STEADY, Candles, account_weights
 
 STARTING_CASH = 10_000.0
 KILL_DRAWDOWN = 0.35  # a strategy this far below its peak sells everything and stops
 
-# Frozen on 2026-12-23. "course_pick" is what research.study() chose on
-# 2022-2024; it then lost money on 2025 onwards.
+# Frozen on 2026-12-23. MAIN is what research.study_steady() chose, and it passed
+# its 2018-2021 test. "course_pick" is what research.study() chose; it failed.
+MAIN = "steady_vote"
 STRATEGIES = {
+    **STEADY,
     "course_pick": lambda c: account_weights(c, "btc_gold_switch", ["gold_breakout"], SLEEVE_SIZE),
     **CORES,
 }
@@ -52,17 +56,19 @@ def run_day(candles: Candles, prices: Mapping[str, float], now: datetime, folder
     stamp = now.isoformat(timespec="seconds")
     trades, curve = [], []
     for name, rule in {**STRATEGIES, **BENCHMARKS}.items():
-        saved = state["accounts"].get(name, {"cash": STARTING_CASH, "qty": {}, "peak": STARTING_CASH, "halted": False})
-        account = Account(saved["cash"], dict(saved["qty"]))
-        equity = account.equity(prices)
-        peak = max(saved["peak"], equity)
-        halted = saved["halted"] or bool(name in STRATEGIES and equity <= peak * (1 - KILL_DRAWDOWN))
+        saved = dict(state["accounts"].get(name, {}))
+        last_peak, was_halted = saved.pop("peak", STARTING_CASH), saved.pop("halted", False)
+        saved.pop("equity", None), saved.pop("targets", None)
+        account = Account(**saved) if saved else Account(STARTING_CASH, taxed=True)
+        fills = settle_tax(account, now, prices, **COSTS)
+        equity = account.value(prices)
+        peak = max(last_peak, equity)
+        halted = was_halted or bool(name in STRATEGIES and equity <= peak * (1 - KILL_DRAWDOWN))
         targets = dict.fromkeys(prices, 0.0) if halted else rule(candles).iloc[-1].to_dict()
-        for fill in rebalance(account, prices, targets, **COSTS):
-            trades.append({"time": stamp, "account": name, **fill})
-        equity = account.equity(prices)
-        state["accounts"][name] = {"cash": account.cash, "qty": account.qty, "peak": peak, "halted": halted,
-                                   "equity": equity, "targets": targets}
+        fills += rebalance(account, prices, targets, **COSTS)
+        trades += [{"time": stamp, "account": name, **fill} for fill in fills]
+        equity = account.value(prices)
+        state["accounts"][name] = {**asdict(account), "peak": peak, "halted": halted, "equity": equity, "targets": targets}
         curve.append({"time": stamp, "account": name, "equity": round(equity, 2)})
 
     state["started"] = state["started"] or stamp

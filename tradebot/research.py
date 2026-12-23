@@ -10,7 +10,7 @@ from __future__ import annotations
 import pandas as pd
 
 from .portfolio import Result, closed_trades, run_portfolio
-from .signals import BTC, CORES, GOLD, SLEEVES, Candles, account_weights, sleeve_weights
+from .signals import BTC, CORES, GOLD, SLEEVES, STEADY, Candles, account_weights, sleeve_weights
 
 TRAIN = ("2022-01-01", "2024-12-31")
 LOCKED = ("2025-01-01", None)
@@ -72,3 +72,42 @@ def study(candles: Candles, costs: dict = COSTS) -> dict:
         best = options[name]
         picked.append(name)
     return {"cores": cores, "sleeves": sleeves, "core": core, "picked": picked}
+
+
+# --- second round, after Indian tax ------------------------------------------
+# 2025 onwards had been seen by now, so it can't judge these. The judge is
+# 2018-2021, which no earlier choice used, on BTC and on coins the rules were
+# never written for. PAXG has no history then, so that half stays in cash.
+
+OLDER = {"BTC": "2018-03-15", "ETH": "2018-03-15", "BNB": "2019-01-01", "LTC": "2019-01-01",
+         "XRP": "2019-01-01", "ADA": "2019-01-01"}
+OLDER_END = "2021-12-31"
+STEADY_NEIGHBOURS = {
+    "risk_parity": ({"target_vol": 0.09}, {"target_vol": 0.15}, {"step": 0.10}, {"step": 0.20}),
+    "steady_trend": ({"line": 150}, {"line": 250}, {"buffer": 0.0}, {"buffer": 0.05}, {"target_vol": 0.09}, {"target_vol": 0.15}, {"step": 0.10}, {"step": 0.20}),
+    "steady_vote": ({"scale": 0.75}, {"scale": 1.25}, {"target_vol": 0.09}, {"target_vol": 0.15}, {"step": 0.10}, {"step": 0.20}),
+}
+
+
+def study_steady(candles: Candles) -> dict:
+    """Pick on 2022-2024 by after-tax return per drawdown. Every neighbour and
+    the double-cost run must make money too."""
+    def train(weights, **costs) -> dict:
+        return run_portfolio(candles, weights, *TRAIN, **(costs or COSTS), taxed=True).stats
+
+    rules = {}
+    for name, rule in STEADY.items():
+        stats = train(rule(candles))
+        neighbours = [train(rule(candles, **p))["total_return"] for p in STEADY_NEIGHBOURS[name]]
+        double = train(rule(candles), **DOUBLE)["total_return"]
+        rules[name] = {**stats, "neighbours": neighbours, "double_cost": double,
+                       "passed": min(stats["total_return"], double, *neighbours) > 0}
+    passed = [n for n in rules if rules[n]["passed"]]
+    return {"rules": rules, "picked": max(passed, key=lambda n: rules[n]["return_per_drawdown"], default=None)}
+
+
+def older_candles(coin: pd.DataFrame) -> Candles:
+    """The coin in BTC's place, with a flat price (cash) in gold's place."""
+    flat = coin.copy()
+    flat[["open", "high", "low", "close"]] = 1.0
+    return {BTC: coin, GOLD: flat}

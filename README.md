@@ -17,7 +17,7 @@ own simulated $10,000 next to accounts that only hold. Current standings:
 [docs/RESULTS.md](docs/RESULTS.md).
 
 ```bash
-python -m tradebot research   # pick a system on 2022-2024, test it on 2025 onwards
+python -m tradebot research   # rerun every selection and test
 python -m tradebot league     # one paper-trading day; safe to repeat
 ```
 
@@ -26,8 +26,15 @@ It decides on the day that just closed and fills at the live price, the way the
 backtest fills at the next open. The accounts live in `paper/`, which is
 committed so a cloud run can pick up where the last one stopped.
 
+Every account pays Indian crypto tax: 30% plus 4% cess on each winning sale, no
+relief for losses, and 1% TDS on every sale, credited when the tax year ends.
+Using average cost and settling on 1 April are simplifications; ask a CA.
+
 | Strategy | Rule |
 |---|---|
+| **`steady_vote`** (main) | three averages (100, 150, 200 days) vote on each asset; size by volatility; ignore small changes; the rest is cash |
+| `steady_trend` | the same with only the 200-day average |
+| `risk_parity` | always hold both, sized so each moves the account equally |
 | `btc_gold_switch` | BTC above its 200-day average, otherwise gold |
 | `btc_cash_switch` | BTC above its 200-day average, otherwise cash |
 | `gold_trend` | gold above its 200-day average, otherwise cash |

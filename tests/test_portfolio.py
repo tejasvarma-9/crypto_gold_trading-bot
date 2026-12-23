@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tradebot.portfolio import Account, closed_trades, rebalance, run_portfolio
-from tradebot.signals import BTC, CORES, GOLD, SLEEVES, account_weights, sleeve_weights
+from tradebot.portfolio import TAX_RATE, Account, closed_trades, rebalance, run_portfolio, settle_tax
+from tradebot.signals import BTC, CORES, GOLD, SLEEVES, STEADY, account_weights, sleeve_weights
 
 
 def frame(closes, opens=None):
@@ -52,11 +52,11 @@ def test_finds_only_costs_in_noise():
     assert -0.004 < average < -0.002
 
 
-@pytest.mark.parametrize("name", [*CORES, *SLEEVES])
+@pytest.mark.parametrize("name", [*CORES, *STEADY, *SLEEVES])
 def test_no_strategy_looks_ahead(name):
     """Cutting off the future must not change any past decision."""
     full = {BTC: walk(900, 3), GOLD: walk(900, 4, vol=0.01)}
-    rule = CORES[name] if name in CORES else lambda c: sleeve_weights(c, name)
+    rule = {**CORES, **STEADY}[name] if name not in SLEEVES else lambda c: sleeve_weights(c, name)
     expected = rule(full)
     assert expected.to_numpy().any()
     for cut in np.random.default_rng(5).integers(300, 900, 30):
@@ -84,7 +84,7 @@ def test_rebalance_pays_costs_and_never_overspends():
 
 
 def test_small_drift_is_not_traded():
-    account = Account(500.0, {BTC: 5.0})
+    account = Account(500.0, {BTC: 5.0}, basis={BTC: 500.0})
     assert rebalance(account, {BTC: 104.0, GOLD: 1.0}, {BTC: 0.5, GOLD: 0.0}, 0.001, 0.0005) == []
 
 
@@ -94,3 +94,41 @@ def test_signal_fills_at_next_open():
     result = run_portfolio({BTC: btc, GOLD: btc}, weights, "2020-01-02", slippage_pct=0.0)
     assert result.fills[0]["price"] == 120
     assert result.fills[0]["time"] == btc.index[2]
+
+
+def test_steady_rules_stay_unleveraged():
+    candles = {BTC: walk(900, 3), GOLD: walk(900, 4, vol=0.01)}
+    for rule in STEADY.values():
+        assert rule(candles).sum(axis=1).max() <= 1.2  # sticky weights may lag; buys are still capped by cash
+
+
+def test_tax_is_owed_on_wins_with_no_relief_for_losses():
+    account = Account(3000.0, taxed=True)
+    day = pd.Timestamp("2025-06-01")
+    settle_tax(account, day, {}, 0.0, 0.0)
+    for buy, sell in ((100.0, 150.0), (100.0, 50.0)):
+        account.buy(BTC, 10, buy, 0.0)
+        account.sell(BTC, 10, sell, 0.0)
+    assert account.gains == 500  # the 500 loss is ignored
+    assert account.tds == pytest.approx(20)  # 1% of 1500 and of 500
+    assert account.cash == pytest.approx(3000 - 20)
+    assert account.value({}) == pytest.approx(3000 - TAX_RATE * 500)
+    settle_tax(account, pd.Timestamp("2026-03-31"), {}, 0.0, 0.0)
+    assert account.tds > 0  # same tax year
+    settle_tax(account, pd.Timestamp("2026-04-01"), {}, 0.0, 0.0)
+    assert account.cash == pytest.approx(3000 - TAX_RATE * 500)
+    assert account.gains == account.tds == 0
+
+
+def test_holdings_are_sold_when_cash_cannot_pay_the_tax():
+    account = Account(0.0, {BTC: 10.0}, taxed=True, basis={BTC: 1000.0}, gains=1000.0, year=2024)
+    fills = settle_tax(account, pd.Timestamp("2025-04-01"), {BTC: 100.0}, 0.001, 0.0005)
+    assert fills[0]["qty"] * fills[0]["price"] == pytest.approx(312 / (1 - 0.001 - 0.01), rel=1e-3)
+    assert account.cash == pytest.approx(0, abs=0.5)
+
+
+def test_untaxed_results_ignore_tax():
+    account = Account(1000.0)
+    account.buy(BTC, 5, 100.0, 0.0)
+    account.sell(BTC, 5, 200.0, 0.0)
+    assert account.cash == account.value({}) == 1500

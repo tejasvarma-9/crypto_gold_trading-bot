@@ -1,12 +1,73 @@
 {
   "last_day": "2026-12-22",
-  "started": "2026-12-23T14:19:04+00:00",
+  "started": "2026-12-23T14:43:27+00:00",
   "accounts": {
+    "risk_parity": {
+      "cash": 3005.9654362067413,
+      "qty": {
+        "BTC/USDT": 0.04719764508802306,
+        "PAXG/USDT": 1.3409569179084917
+      },
+      "taxed": true,
+      "basis": {
+        "BTC/USDT": 2195.9082560133406,
+        "PAXG/USDT": 4791.139260263641
+      },
+      "gains": 0.0,
+      "tds": 0.0,
+      "year": 2026,
+      "peak": 10000.0,
+      "halted": false,
+      "equity": 9989.52117461452,
+      "targets": {
+        "BTC/USDT": 0.2194810850588047,
+        "PAXG/USDT": 0.4788744887819731
+      }
+    },
+    "steady_trend": {
+      "cash": 10000.0,
+      "qty": {},
+      "taxed": true,
+      "basis": {},
+      "gains": 0.0,
+      "tds": 0.0,
+      "year": 2026,
+      "peak": 10000.0,
+      "halted": false,
+      "equity": 10000.0,
+      "targets": {
+        "BTC/USDT": 0.0,
+        "PAXG/USDT": 0.0
+      }
+    },
+    "steady_vote": {
+      "cash": 10000.0,
+      "qty": {},
+      "taxed": true,
+      "basis": {},
+      "gains": 0.0,
+      "tds": 0.0,
+      "year": 2026,
+      "peak": 10000.0,
+      "halted": false,
+      "equity": 10000.0,
+      "targets": {
+        "BTC/USDT": 0.0,
+        "PAXG/USDT": 0.0
+      }
+    },
     "course_pick": {
       "cash": 986.4955,
       "qty": {
-        "PAXG/USDT": 2.5240131809577226
+        "PAXG/USDT": 2.5202036324535024
       },
+      "taxed": true,
+      "basis": {
+        "PAXG/USDT": 9004.5
+      },
+      "gains": 0.0,
+      "tds": 0.0,
+      "year": 2026,
       "peak": 10000.0,
       "halted": false,
       "equity": 9986.4955,
@@ -18,11 +79,18 @@
     "btc_gold_switch": {
       "cash": 0.0,
       "qty": {
-        "PAXG/USDT": 2.800257303868571
+        "PAXG/USDT": 2.7960308140451944
       },
+      "taxed": true,
+      "basis": {
+        "PAXG/USDT": 9990.00999000999
+      },
+      "gains": 0.0,
+      "tds": 0.0,
+      "year": 2026,
       "peak": 10000.0,
       "halted": false,
-      "equity": 9985.017481269357,
+      "equity": 9985.017481269355,
       "targets": {
         "BTC/USDT": 0.0,
         "PAXG/USDT": 1.0
@@ -31,6 +99,11 @@
     "btc_cash_switch": {
       "cash": 10000.0,
       "qty": {},
+      "taxed": true,
+      "basis": {},
+      "gains": 0.0,
+      "tds": 0.0,
+      "year": 2026,
       "peak": 10000.0,
       "halted": false,
       "equity": 10000.0,
@@ -42,6 +115,11 @@
     "gold_trend": {
       "cash": 10000.0,
       "qty": {},
+      "taxed": true,
+      "basis": {},
+      "gains": 0.0,
+      "tds": 0.0,
+      "year": 2026,
       "peak": 10000.0,
       "halted": false,
       "equity": 10000.0,
@@ -53,6 +131,11 @@
     "split_trend": {
       "cash": 10000.0,
       "qty": {},
+      "taxed": true,
+      "basis": {},
+      "gains": 0.0,
+      "tds": 0.0,
+      "year": 2026,
       "peak": 10000.0,
       "halted": false,
       "equity": 10000.0,
@@ -64,11 +147,18 @@
     "calm_switch": {
       "cash": 0.0,
       "qty": {
-        "PAXG/USDT": 2.800257303868571
+        "PAXG/USDT": 2.7960308140451944
       },
+      "taxed": true,
+      "basis": {
+        "PAXG/USDT": 9990.00999000999
+      },
+      "gains": 0.0,
+      "tds": 0.0,
+      "year": 2026,
       "peak": 10000.0,
       "halted": false,
-      "equity": 9985.017481269357,
+      "equity": 9985.017481269355,
       "targets": {
         "BTC/USDT": 0.0,
         "PAXG/USDT": 1.0
@@ -77,8 +167,15 @@
     "hold_btc": {
       "cash": 0.0,
       "qty": {
-        "BTC/USDT": 0.21288409107861275
+        "BTC/USDT": 0.21471978378109063
       },
+      "taxed": true,
+      "basis": {
+        "BTC/USDT": 9990.00999000999
+      },
+      "gains": 0.0,
+      "tds": 0.0,
+      "year": 2026,
       "peak": 10000.0,
       "halted": false,
       "equity": 9985.017481269357,
@@ -90,34 +187,49 @@
     "hold_gold": {
       "cash": 0.0,
       "qty": {
-        "PAXG/USDT": 2.800257303868571
+        "PAXG/USDT": 2.7960308140451944
       },
+      "taxed": true,
+      "basis": {
+        "PAXG/USDT": 9990.00999000999
+      },
+      "gains": 0.0,
+      "tds": 0.0,
+      "year": 2026,
       "peak": 10000.0,
       "halted": false,
-      "equity": 9985.017481269357,
+      "equity": 9985.017481269355,
       "targets": {
         "BTC/USDT": 0.0,
         "PAXG/USDT": 1.0
       }
     },
     "hold_half_half": {
-      "cash": 0.0,
+      "cash": 4.884981308350689e-14,
       "qty": {
-        "BTC/USDT": 0.10660176182863809,
-        "PAXG/USDT": 1.3980277588920582
+        "BTC/USDT": 0.10752098540832707,
+        "PAXG/USDT": 1.39591768490436
       },
+      "taxed": true,
+      "basis": {
+        "BTC/USDT": 5002.5,
+        "PAXG/USDT": 4987.50999000999
+      },
+      "gains": 0.0,
+      "tds": 0.0,
+      "year": 2026,
       "peak": 10000.0,
       "halted": false,
-      "equity": 9985.017481269357,
+      "equity": 9985.017481269355,
       "targets": {
         "BTC/USDT": 0.5,
         "PAXG/USDT": 0.5
       }
     }
   },
-  "updated": "2026-12-23T14:19:04+00:00",
+  "updated": "2026-12-23T14:43:27+00:00",
   "prices": {
-    "BTC/USDT": 46903.54,
-    "PAXG/USDT": 3565.75
+    "BTC/USDT": 46502.55,
+    "PAXG/USDT": 3571.14
   }
 }
