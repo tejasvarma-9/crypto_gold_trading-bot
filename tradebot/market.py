@@ -27,7 +27,13 @@ class ExchangeMarketData:
 
             if not hasattr(ccxt, exchange_id):
                 raise ValueError(f"ccxt has no exchange called {exchange_id!r}")
-            exchange = getattr(ccxt, exchange_id)({"enableRateLimit": True})
+            # requests_trust_env: honour HTTPS_PROXY where one is set.
+            exchange = getattr(ccxt, exchange_id)({"enableRateLimit": True, "requests_trust_env": True})
+            if exchange_id == "binance":
+                # Binance's public data host: same spot prices as the main API,
+                # but not blocked by region and unable to take orders.
+                exchange.urls["api"]["public"] = "https://data-api.binance.vision/api/v3"
+                exchange.options["fetchMarkets"] = {"types": ["spot"]}
         self.exchange = exchange
 
     def fetch_candles(self, symbol: str, timeframe: str, limit: int) -> pd.DataFrame:

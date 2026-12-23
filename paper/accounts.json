@@ -1,0 +1,123 @@
+{
+  "last_day": "2026-12-22",
+  "started": "2026-12-23T14:19:04+00:00",
+  "accounts": {
+    "course_pick": {
+      "cash": 986.4955,
+      "qty": {
+        "PAXG/USDT": 2.5240131809577226
+      },
+      "peak": 10000.0,
+      "halted": false,
+      "equity": 9986.4955,
+      "targets": {
+        "BTC/USDT": 0.0,
+        "PAXG/USDT": 0.9
+      }
+    },
+    "btc_gold_switch": {
+      "cash": 0.0,
+      "qty": {
+        "PAXG/USDT": 2.800257303868571
+      },
+      "peak": 10000.0,
+      "halted": false,
+      "equity": 9985.017481269357,
+      "targets": {
+        "BTC/USDT": 0.0,
+        "PAXG/USDT": 1.0
+      }
+    },
+    "btc_cash_switch": {
+      "cash": 10000.0,
+      "qty": {},
+      "peak": 10000.0,
+      "halted": false,
+      "equity": 10000.0,
+      "targets": {
+        "BTC/USDT": 0.0,
+        "PAXG/USDT": 0.0
+      }
+    },
+    "gold_trend": {
+      "cash": 10000.0,
+      "qty": {},
+      "peak": 10000.0,
+      "halted": false,
+      "equity": 10000.0,
+      "targets": {
+        "BTC/USDT": 0.0,
+        "PAXG/USDT": 0.0
+      }
+    },
+    "split_trend": {
+      "cash": 10000.0,
+      "qty": {},
+      "peak": 10000.0,
+      "halted": false,
+      "equity": 10000.0,
+      "targets": {
+        "BTC/USDT": 0.0,
+        "PAXG/USDT": 0.0
+      }
+    },
+    "calm_switch": {
+      "cash": 0.0,
+      "qty": {
+        "PAXG/USDT": 2.800257303868571
+      },
+      "peak": 10000.0,
+      "halted": false,
+      "equity": 9985.017481269357,
+      "targets": {
+        "BTC/USDT": 0.0,
+        "PAXG/USDT": 1.0
+      }
+    },
+    "hold_btc": {
+      "cash": 0.0,
+      "qty": {
+        "BTC/USDT": 0.21288409107861275
+      },
+      "peak": 10000.0,
+      "halted": false,
+      "equity": 9985.017481269357,
+      "targets": {
+        "BTC/USDT": 1.0,
+        "PAXG/USDT": 0.0
+      }
+    },
+    "hold_gold": {
+      "cash": 0.0,
+      "qty": {
+        "PAXG/USDT": 2.800257303868571
+      },
+      "peak": 10000.0,
+      "halted": false,
+      "equity": 9985.017481269357,
+      "targets": {
+        "BTC/USDT": 0.0,
+        "PAXG/USDT": 1.0
+      }
+    },
+    "hold_half_half": {
+      "cash": 0.0,
+      "qty": {
+        "BTC/USDT": 0.10660176182863809,
+        "PAXG/USDT": 1.3980277588920582
+      },
+      "peak": 10000.0,
+      "halted": false,
+      "equity": 9985.017481269357,
+      "targets": {
+        "BTC/USDT": 0.5,
+        "PAXG/USDT": 0.5
+      }
+    }
+  },
+  "updated": "2026-12-23T14:19:04+00:00",
+  "prices": {
+    "BTC/USDT": 46903.54,
+    "PAXG/USDT": 3565.75
+  }
+}

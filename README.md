@@ -9,6 +9,38 @@ There is no real-money mode. The config rejects anything other than
 orders. Going live has to be a deliberate code change made after the paper
 results earn it (see [Before real money](#before-real-money)).
 
+## The daily league
+
+The main system is a set of daily strategies for BTC and gold, each trading its
+own simulated $10,000 next to accounts that only hold. Current standings:
+[paper/REPORT.md](paper/REPORT.md). Past results:
+[docs/RESULTS.md](docs/RESULTS.md).
+
+```bash
+python -m tradebot research   # pick a system on 2022-2024, test it on 2025 onwards
+python -m tradebot league     # one paper-trading day; safe to repeat
+```
+
+`league` should run once a day, a few minutes after 00:00 UTC (05:30 in India).
+It decides on the day that just closed and fills at the live price, the way the
+backtest fills at the next open. The accounts live in `paper/`, which is
+committed so a cloud run can pick up where the last one stopped.
+
+| Strategy | Rule |
+|---|---|
+| `btc_gold_switch` | BTC above its 200-day average, otherwise gold |
+| `btc_cash_switch` | BTC above its 200-day average, otherwise cash |
+| `gold_trend` | gold above its 200-day average, otherwise cash |
+| `split_trend` | half BTC, half gold, each only above its own average |
+| `calm_switch` | the switch, with less BTC when it is volatile |
+| `course_pick` | what the 2022-2024 selection chose: 90% the switch, 10% gold breakouts. **It lost money from 2025 on.** |
+
+A strategy 35% below its peak sells everything and stops. Don't edit a strategy
+because of recent results: that restarts its track record from zero.
+
+The rest of this file covers the original hourly bot, which lost money on real
+data and is kept for comparison.
+
 ## Quick start
 
 ```bash
@@ -124,6 +156,11 @@ tradebot/
   config.py     load + validate config.yaml (rejects anything but paper mode)
   data.py       candle frames, CSV, synthetic prices, closed-candle filter
   market.py     public market data via ccxt (no keys, no orders)
+  signals.py    daily strategies: history in, target weights out
+  portfolio.py  rebalancing and the daily backtest
+  research.py   candidates, gates, training and locked years
+  league.py     the daily paper accounts
+  report.py     results as text
   strategy.py   moving-average crossover signals
   risk.py       position sizing, daily loss limit, drawdown kill switch
   broker.py     simulated account: fills, fees, slippage, saved state

@@ -104,6 +104,33 @@ def cmd_reset(args, cfg: Config) -> int:
     return 0
 
 
+def _daily_candles(cfg: Config):
+    from .signals import SYMBOLS, align
+
+    market, now = _market(cfg), datetime.now(timezone.utc)
+    start = datetime(2020, 8, 28, tzinfo=timezone.utc)  # first PAXG candle on Binance
+    return market, now, align({s: market.fetch_history(s, "1d", start, now) for s in SYMBOLS})
+
+
+def cmd_research(args, cfg: Config) -> int:
+    from .report import research_text
+
+    _, _, candles = _daily_candles(cfg)
+    print(research_text(candles))
+    return 0
+
+
+def cmd_league(args, cfg: Config) -> int:
+    from .league import run_day
+    from .report import write_report
+
+    market, now, candles = _daily_candles(cfg)
+    prices = {s: market.fetch_price(s) for s in candles}
+    state = run_day(candles, prices, now, args.dir)
+    print(write_report(state, args.dir))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tradebot", description="Paper-trading bot for crypto and tokenised gold. Simulated money only.")
     parser.add_argument("--config", help=f"YAML config file (default: {DEFAULT_CONFIG})")
@@ -131,6 +158,11 @@ def main(argv: list[str] | None = None) -> int:
     reset = sub.add_parser("reset", help="delete the paper account and start over")
     reset.add_argument("--yes", action="store_true")
 
+    sub.add_parser("research", help="pick a daily system on 2022-2024 and test it on 2025 onwards")
+
+    league = sub.add_parser("league", help="run one day of the paper-trading league (safe to repeat)")
+    league.add_argument("--dir", default="paper", help="where accounts, trades and the report live")
+
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     try:
@@ -142,7 +174,8 @@ def main(argv: list[str] | None = None) -> int:
         print(exc, file=sys.stderr)
         return 2
 
-    commands = {"backtest": cmd_backtest, "fetch": cmd_fetch, "paper": cmd_paper, "status": cmd_status, "reset": cmd_reset}
+    commands = {"backtest": cmd_backtest, "fetch": cmd_fetch, "paper": cmd_paper, "status": cmd_status, "reset": cmd_reset,
+                "research": cmd_research, "league": cmd_league}
     try:
         return commands[args.command](args, cfg)
     except Exception as exc:
