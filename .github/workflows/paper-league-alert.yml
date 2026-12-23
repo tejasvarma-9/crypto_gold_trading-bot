@@ -1,0 +1,43 @@
+name: paper league alert
+
+# Opens an issue when the daily cloud run has not saved a result. It runs on
+# GitHub, so it still works when the thing it watches does not.
+
+on:
+  schedule:
+    - cron: "23 4 * * *"  # four hours after the daily run is due
+  workflow_dispatch:
+    inputs:
+      pretend_missed:
+        description: Act as if the run was missed, to test the alert
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: claude/pensive-dijkstra-s6x1ga
+      TITLE: Paper league missed its daily run
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check the last saved day
+        run: |
+          expected=$(date -u -d yesterday +%F)
+          accounts=$(gh api "repos/$GH_REPO/contents/paper/accounts.json?ref=$BRANCH" -H "Accept: application/vnd.github.raw" || echo '{}')
+          last=$(jq -r '.last_day // "none"' <<< "$accounts" || echo unreadable)
+          halted=$(jq -r '[.accounts // {} | to_entries[] | select(.value.halted) | .key] | join(", ")' <<< "$accounts" || true)
+          echo "last saved day: $last, expected: $expected, halted: ${halted:-none}"
+          open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ "$last" = "$expected" ] && [ "${{ inputs.pretend_missed }}" != "true" ]; then
+            if [ -n "$open" ]; then gh issue close "$open" --comment "Running again: $last is saved."; fi
+            exit 0
+          fi
+          body="@${{ github.repository_owner }} the last saved day is $last, expected $expected. Check the \"BTC and gold paper league\" routine at https://claude.ai/code/routines"
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "$TITLE" --body "$body"; fi
+          exit 1
