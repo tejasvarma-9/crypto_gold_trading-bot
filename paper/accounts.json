@@ -1,5 +1,5 @@
 {
-  "last_day": "2026-12-25",
+  "last_day": "2026-12-26",
   "started": "2026-12-23T14:43:27+00:00",
   "accounts": {
     "risk_parity": {
@@ -18,7 +18,7 @@
       "year": 2026,
       "peak": 10137.163740638409,
       "halted": false,
-      "equity": 10137.163740638409,
+      "equity": 10125.58158270719,
       "targets": {
         "BTC/USDT": 0.2194810850588047,
         "PAXG/USDT": 0.4788744887819731
@@ -68,9 +68,9 @@
       "gains": 0.0,
       "tds": 0.0,
       "year": 2026,
-      "peak": 10063.48020532099,
+      "peak": 10066.549208496448,
       "halted": false,
-      "equity": 10063.48020532099,
+      "equity": 10066.549208496448,
       "targets": {
         "BTC/USDT": 0.0,
         "PAXG/USDT": 0.9
@@ -88,9 +88,9 @@
       "gains": 0.0,
       "tds": 0.0,
       "year": 2026,
-      "peak": 10070.427884427185,
+      "peak": 10073.832778911295,
       "halted": false,
-      "equity": 10070.427884427185,
+      "equity": 10073.832778911295,
       "targets": {
         "BTC/USDT": 0.0,
         "PAXG/USDT": 1.0
@@ -156,9 +156,9 @@
       "gains": 0.0,
       "tds": 0.0,
       "year": 2026,
-      "peak": 10070.427884427185,
+      "peak": 10073.832778911295,
       "halted": false,
-      "equity": 10070.427884427185,
+      "equity": 10073.832778911295,
       "targets": {
         "BTC/USDT": 0.0,
         "PAXG/USDT": 1.0
@@ -178,7 +178,7 @@
       "year": 2026,
       "peak": 10470.346306281288,
       "halted": false,
-      "equity": 10470.346306281288,
+      "equity": 10410.22576312238,
       "targets": {
         "BTC/USDT": 1.0,
         "PAXG/USDT": 0.0
@@ -196,9 +196,9 @@
       "gains": 0.0,
       "tds": 0.0,
       "year": 2026,
-      "peak": 10070.427884427185,
+      "peak": 10073.832778911295,
       "halted": false,
-      "equity": 10070.427884427185,
+      "equity": 10073.832778911295,
       "targets": {
         "BTC/USDT": 0.0,
         "PAXG/USDT": 1.0
@@ -220,16 +220,16 @@
       "year": 2026,
       "peak": 10270.687134150234,
       "halted": false,
-      "equity": 10270.687134150234,
+      "equity": 10242.281649853241,
       "targets": {
         "BTC/USDT": 0.5,
         "PAXG/USDT": 0.5
       }
     }
   },
-  "updated": "2026-12-26T00:12:33+00:00",
+  "updated": "2026-12-27T00:12:34+00:00",
   "prices": {
-    "BTC/USDT": 49777.31,
-    "PAXG/USDT": 3614.73
+    "BTC/USDT": 49370.34,
+    "PAXG/USDT": 3616.5
   }
 }
